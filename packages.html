@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Plan Your Trip - Go Trip Ravels Support Company">
+    <link rel="stylesheet" href="style.css">
+    <title>Plan Your Trip - Packages</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background-color: #333;
+            color: #fff;
+        }
+
+        .logo {
+            font-size: 1.5em;
+        }
+
+        .menu {
+            list-style: none;
+            display: flex;
+        }
+
+        .menu li {
+            margin: 0 10px;
+        }
+
+        .menu li a {
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .menu li a:hover {
+            text-decoration: underline;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .packages {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            background: grey;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+
+        .package {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .package:last-child {
+            margin-bottom: 0;
+        }
+
+        .package.platinum {
+            border-color: #e5e4e2;
+        }
+
+        .package.gold {
+            border-color: #ffd700;
+        }
+
+        .package.silver {
+            border-color: #c0c0c0;
+        }
+
+        .package-title {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+
+        .package-details {
+            font-size: 1em;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .package-price {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .package-button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .package-button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+
+<body>
+    <section class="nav-bar">
+        <div class="logo">Plan Your Trip</div>
+        <ul class="menu">
+            <li><a href="home.html">Home</a></li>
+            <li><a href="tours.html">Tours</a></li>
+            <li><a href="packages.html">Packages</a></li>
+            <li><a href="about.html">About Us</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+    </section>
+
+    <main>
+        <section class="packages">
+            <div class="package platinum">
+                <h2 class="package-title">Platinum Package</h2>
+                <p class="package-details">Experience the ultimate luxury with our Platinum package. Enjoy first-class amenities, private tours, and exclusive experiences.</p>
+                <p class="package-price">$5000</p>
+                <a href="book.html" class="package-button">Book Now</a>
+            </div>
+            <div class="package gold">
+                <h2 class="package-title">Gold Package</h2>
+                <p class="package-details">Our Gold package offers a premium experience with access to top-tier facilities and guided tours at a great value.</p>
+                <p class="package-price">$3000</p>
+                <a href="book.html" class="package-button">Book Now</a>
+            </div>
+            <div class="package silver">
+                <h2 class="package-title">Silver Package</h2>
+                <p class="package-details">The Silver package provides excellent services and comfortable accommodations for an affordable price.</p>
+                <p class="package-price">$1500</p>
+                <a href="book.html" class="package-button">Book Now</a>
+            </div>
+        </section>
+    </main>
+</body>
+
+</html>

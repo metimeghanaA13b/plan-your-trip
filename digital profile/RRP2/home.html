@@ -1,0 +1,500 @@
+"use client";
+import React from "react";
+
+import { useUpload } from "../utilities/runtime-helpers";
+
+function MainComponent() {
+  const [currentMood, setCurrentMood] = useState("happy");
+  const [songs, setSongs] = useState([]);
+  const [currentSongIndex, setCurrentSongIndex] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [messageInput, setMessageInput] = useState("");
+  const [upload, { loading }] = useUpload();
+  const [recordedAudio, setRecordedAudio] = useState(null);
+  const [recordedVideo, setRecordedVideo] = useState(null);
+  const [selectedChannel, setSelectedChannel] = useState("general");
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSong, setCurrentSong] = useState(null);
+  const [achievements, setAchievements] = useState([
+    { title: "Karaoke Star", points: 100 },
+    { title: "Mood Master", points: 150 },
+    { title: "Social Butterfly", points: 200 },
+  ]);
+  const moods = ["Happy", "Sad", "Energetic", "Calm"];
+  const channels = [
+    "general",
+    "taylor-swift-fans",
+    "ed-sheeran-fans",
+    "bts-army",
+  ];
+
+  useEffect(() => {
+    const fetchSongs = async () => {
+      const response = await fetch("/api/songs/by-mood", {
+        method: "POST",
+        body: JSON.stringify({ mood: currentMood }),
+      });
+      const data = await response.json();
+      setSongs(data.songs || []);
+    };
+  }, [currentMood]);
+
+  const handleNextSong = () => {
+    setCurrentSongIndex((prev) => (prev + 1) % songs.length);
+    setCurrentSong(songs[currentSongIndex]);
+  };
+  const handlePrevSong = () => {
+    setCurrentSongIndex((prev) => (prev - 1 + songs.length) % songs.length);
+    setCurrentSong(songs[currentSongIndex]);
+  };
+  const handleSendMessage = async () => {
+    if (!messageInput.trim()) return;
+    await fetch("/api/chat/send", {
+      method: "POST",
+      body: JSON.stringify({ message: messageInput }),
+    });
+    setChatMessages([
+      ...chatMessages,
+      { message: messageInput, userId: "current-user" },
+    ]);
+    setMessageInput("");
+  };
+  const handleLikeSong = async (songId) => {
+    if (!songId) return;
+    const response = await fetch("/api/toggle-like-song", {
+      method: "POST",
+      body: JSON.stringify({ songId, userId: "current-user" }),
+    });
+    const data = await response.json();
+    setCurrentSong((prev) => ({ ...prev, isLiked: data.liked }));
+  };
+  const handleFavoriteSong = async (songId) => {
+    if (!songId) return;
+    const response = await fetch("/api/toggle-favorite-song", {
+      method: "POST",
+      body: JSON.stringify({ songId, userId: "current-user" }),
+    });
+    const data = await response.json();
+    setCurrentSong((prev) => ({ ...prev, isFavorited: data.favorited }));
+  };
+  const handleFollowArtist = async (artistId) => {
+    if (!artistId) return;
+    const response = await fetch("/api/toggle-follow-artist", {
+      method: "POST",
+      body: JSON.stringify({ artistId, userId: "current-user" }),
+    });
+    const data = await response.json();
+    setCurrentSong((prev) => ({ ...prev, isArtistFollowed: data.following }));
+  };
+  const handleAddToLibrary = async (songId) => {
+    if (!songId) return;
+    await fetch("/api/get-user-library", {
+      method: "POST",
+      body: JSON.stringify({ songId, userId: "current-user" }),
+    });
+  };
+  const startRecording = () => {
+    setRecording(true);
+  };
+  const stopRecording = () => {
+    setRecording(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-white p-6 pb-24 font-roboto">
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="fixed top-0 left-0 right-0 bg-[#121212] z-50 border-b border-[#282828]">
+          <div className="flex items-center justify-between px-4 py-2">
+            <div className="flex items-center gap-8">
+              <a href="/" className="text-2xl font-bold text-[#1DB954]">
+                <i className="fas fa-music mr-2"></i>MusicBank
+              </a>
+              <nav className="hidden md:flex items-center gap-6">
+                <a href="/" className="hover:text-[#1DB954] transition-colors">
+                  <i className="fas fa-home mr-2"></i>Home
+                </a>
+                <a
+                  href="/library"
+                  className="hover:text-[#1DB954] transition-colors"
+                >
+                  <i className="fas fa-book mr-2"></i>Library
+                </a>
+                <a
+                  href="/reels"
+                  className="hover:text-[#1DB954] transition-colors"
+                >
+                  <i className="fas fa-video mr-2"></i>Reels
+                </a>
+                <a
+                  href="/forum"
+                  className="hover:text-[#1DB954] transition-colors"
+                >
+                  <i className="fas fa-comments mr-2"></i>Forum
+                </a>
+                <a
+                  href="/messages"
+                  className="hover:text-[#1DB954] transition-colors"
+                >
+                  <i className="fas fa-envelope mr-2"></i>Messages
+                </a>
+              </nav>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setShowHelpModal(true)}
+                className="hover:text-[#1DB954] transition-colors"
+              >
+                <i className="fas fa-question-circle"></i>
+              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="w-8 h-8 bg-[#282828] rounded-full flex items-center justify-center hover:bg-[#383838]"
+                >
+                  <i className="fas fa-user"></i>
+                </button>
+                {showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-48 bg-[#282828] rounded-lg shadow-xl py-2">
+                    <a
+                      href="/profile"
+                      className="block px-4 py-2 hover:bg-[#383838]"
+                    >
+                      <i className="fas fa-user-circle mr-2"></i>My Profile
+                    </a>
+                    <a
+                      href="/recordings"
+                      className="block px-4 py-2 hover:bg-[#383838]"
+                    >
+                      <i className="fas fa-microphone mr-2"></i>My Recordings
+                    </a>
+                    <a
+                      href="/settings"
+                      className="block px-4 py-2 hover:bg-[#383838]"
+                    >
+                      <i className="fas fa-cog mr-2"></i>Settings
+                    </a>
+                    <hr className="my-2 border-[#383838]" />
+                    <button className="w-full text-left px-4 py-2 hover:bg-[#383838]">
+                      <i className="fas fa-sign-out-alt mr-2"></i>Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {showHelpModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-[#282828] rounded-lg w-full max-w-md p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold">Help & FAQ</h2>
+                <button
+                  onClick={() => setShowHelpModal(false)}
+                  className="text-[#B3B3B3] hover:text-white"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+              <div className="space-y-4">
+                <div className="bg-[#1E1E1E] p-4 rounded-lg">
+                  <h3 className="font-semibold mb-2">How do I get started?</h3>
+                  <p className="text-[#B3B3B3]">
+                    Select your mood from the options above and start exploring
+                    music that matches your vibe!
+                  </p>
+                </div>
+                <div className="bg-[#1E1E1E] p-4 rounded-lg">
+                  <h3 className="font-semibold mb-2">
+                    How do I create a reel?
+                  </h3>
+                  <p className="text-[#B3B3B3]">
+                    Visit the Creative Corner, record your video or upload
+                    existing content, then add your favorite background track.
+                  </p>
+                </div>
+                <div className="bg-[#1E1E1E] p-4 rounded-lg">
+                  <h3 className="font-semibold mb-2">Need more help?</h3>
+                  <p className="text-[#B3B3B3]">
+                    Contact our support team at support@musicapp.com
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-16">
+          <div className="bg-[#1E1E1E] p-6 rounded-lg shadow-xl">
+            <div className="flex flex-col md:flex-row gap-6">
+              <div className="flex-1">
+                <div className="aspect-video bg-[#282828] rounded-lg mb-4"></div>
+                <div className="flex flex-col gap-4">
+                  <div className="flex justify-between items-center">
+                    <button
+                      onClick={handlePrevSong}
+                      className="bg-[#1DB954] p-2 rounded-full"
+                    >
+                      <i className="fas fa-backward"></i>
+                    </button>
+                    <div className="text-center">
+                      <h3 className="text-xl">
+                        {currentSong?.title || "Song Title"}
+                      </h3>
+                      <p className="text-[#B3B3B3]">
+                        {currentSong?.artist || "Artist Name"}
+                      </p>
+                    </div>
+                    <button
+                      onClick={handleNextSong}
+                      className="bg-[#1DB954] p-2 rounded-full"
+                    >
+                      <i className="fas fa-forward"></i>
+                    </button>
+                  </div>
+                  <div className="flex justify-between items-center px-4">
+                    <div className="flex gap-4">
+                      <button
+                        onClick={() => handleLikeSong(currentSong?.id)}
+                        className={`hover:scale-110 transition-transform ${
+                          currentSong?.isLiked ? "text-[#1DB954]" : "text-white"
+                        }`}
+                      >
+                        <i
+                          className={`fas fa-heart ${
+                            currentSong?.isLiked ? "text-[#1DB954]" : ""
+                          }`}
+                        ></i>
+                      </button>
+                      <button
+                        onClick={() => handleFavoriteSong(currentSong?.id)}
+                        className={`hover:scale-110 transition-transform ${
+                          currentSong?.isFavorited
+                            ? "text-[#1DB954]"
+                            : "text-white"
+                        }`}
+                      >
+                        <i
+                          className={`fas fa-star ${
+                            currentSong?.isFavorited ? "text-[#1DB954]" : ""
+                          }`}
+                        ></i>
+                      </button>
+                      <button
+                        onClick={() => handleAddToLibrary(currentSong?.id)}
+                        className="hover:scale-110 transition-transform"
+                      >
+                        <i className="fas fa-plus"></i>
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => handleFollowArtist(currentSong?.artistId)}
+                      className={`px-4 py-1 rounded-full text-sm ${
+                        currentSong?.isArtistFollowed
+                          ? "bg-[#1DB954] text-white"
+                          : "border border-white hover:border-[#1DB954] hover:text-[#1DB954]"
+                      }`}
+                    >
+                      {currentSong?.isArtistFollowed ? "Following" : "Follow"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div className="flex-1 bg-[#282828] p-4 rounded-lg">
+                <h3 className="text-xl mb-4">Lyrics</h3>
+                <div className="h-[300px] overflow-y-auto">
+                  <p className="text-[#B3B3B3]">
+                    {currentSong?.lyrics || "Song lyrics will appear here..."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-[#1E1E1E] p-6 rounded-lg shadow-xl">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl">Community Chat</h2>
+                <select
+                  value={selectedChannel}
+                  onChange={(e) => setSelectedChannel(e.target.value)}
+                  className="bg-[#282828] p-2 rounded-lg"
+                >
+                  {channels.map((channel) => (
+                    <option key={channel} value={channel}>
+                      {channel
+                        .split("-")
+                        .map(
+                          (word) => word.charAt(0).toUpperCase() + word.slice(1)
+                        )
+                        .join(" ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="h-[300px] overflow-y-auto mb-4 space-y-2">
+                {chatMessages
+                  .filter((msg) => msg.channel === selectedChannel)
+                  .map((msg, idx) => (
+                    <div key={idx} className="bg-[#282828] p-2 rounded">
+                      {msg.message}
+                    </div>
+                  ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={messageInput}
+                  onChange={(e) => setMessageInput(e.target.value)}
+                  className="flex-1 p-2 bg-[#282828] rounded"
+                  placeholder="Type a message..."
+                />
+                <button
+                  onClick={handleSendMessage}
+                  className="bg-[#1DB954] px-4 rounded"
+                >
+                  Send
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-[#1E1E1E] p-6 rounded-lg shadow-xl">
+              <h2 className="text-2xl mb-4">Achievements</h2>
+              <div className="space-y-4">
+                {achievements.map((achievement, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-[#282828] p-4 rounded-lg flex justify-between items-center"
+                  >
+                    <span>{achievement.title}</span>
+                    <span className="bg-[#1DB954] px-3 py-1 rounded-full">
+                      {achievement.points} pts
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-yellow-600 text-white p-4 rounded-lg text-center">
+            Please enable User Accounts from the top menu to save recordings and
+            participate in chat!
+          </div>
+        </div>
+
+        <div className="fixed bottom-0 left-0 right-0 bg-[#282828] border-t border-[#383838] z-50">
+          <div className="max-w-6xl mx-auto px-4 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <img
+                  src={currentSong?.thumbnail || "/default-album.png"}
+                  alt="Album art"
+                  className="w-14 h-14 rounded"
+                />
+                <div>
+                  <div className="font-medium">
+                    {currentSong?.title || "No track playing"}
+                  </div>
+                  <div className="text-sm text-[#B3B3B3]">
+                    {currentSong?.artist || "Select a track"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={handlePrevSong}
+                    className="hover:text-[#1DB954] transition-colors"
+                  >
+                    <i className="fas fa-backward"></i>
+                  </button>
+                  <button
+                    onClick={() => setIsPlaying(!isPlaying)}
+                    className="w-8 h-8 bg-[#1DB954] rounded-full flex items-center justify-center hover:bg-[#1ed760] transition-colors"
+                  >
+                    <i className={`fas fa-${isPlaying ? "pause" : "play"}`}></i>
+                  </button>
+                  <button
+                    onClick={handleNextSong}
+                    className="hover:text-[#1DB954] transition-colors"
+                  >
+                    <i className="fas fa-forward"></i>
+                  </button>
+                </div>
+                <div className="w-full max-w-xl bg-[#383838] rounded-full h-1">
+                  <div className="bg-[#1DB954] w-0 h-full rounded-full"></div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => handleLikeSong(currentSong?.id)}
+                  className={`hover:scale-110 transition-transform ${
+                    currentSong?.isLiked ? "text-[#1DB954]" : "text-white"
+                  }`}
+                >
+                  <i className="fas fa-heart"></i>
+                </button>
+                <button
+                  onClick={() => handleFavoriteSong(currentSong?.id)}
+                  className={`hover:scale-110 transition-transform ${
+                    currentSong?.isFavorited ? "text-[#1DB954]" : "text-white"
+                  }`}
+                >
+                  <i className="fas fa-star"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <nav className="fixed bottom-0 left-0 right-0 bg-[#1E1E1E] border-t border-[#282828] md:hidden">
+          <div className="flex justify-around py-4">
+            <a
+              href="/"
+              className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+            >
+              <i className="fas fa-home text-xl"></i>
+              <span className="text-xs mt-1">Home</span>
+            </a>
+            <a
+              href="/library"
+              className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+            >
+              <i className="fas fa-book text-xl"></i>
+              <span className="text-xs mt-1">Library</span>
+            </a>
+            <a
+              href="/reels"
+              className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+            >
+              <i className="fas fa-video text-xl"></i>
+              <span className="text-xs mt-1">Reels</span>
+            </a>
+            <a
+              href="/forum"
+              className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+            >
+              <i className="fas fa-comments text-xl"></i>
+              <span className="text-xs mt-1">Forum</span>
+            </a>
+            <a
+              href="/messages"
+              className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+            >
+              <i className="fas fa-envelope text-xl"></i>
+              <span className="text-xs mt-1">Messages</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+export default MainComponent;

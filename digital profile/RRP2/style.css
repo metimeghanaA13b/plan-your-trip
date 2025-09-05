@@ -1,0 +1,562 @@
+"use client";
+import React from "react";
+
+function MainComponent() {
+  const [posts, setPosts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [playingAudioId, setPlayingAudioId] = useState(null);
+  const [newPost, setNewPost] = useState({
+    title: "",
+    content: "",
+    category: "discussion",
+  });
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const response = await fetch("/api/auth/status");
+        const data = await response.json();
+        setIsLoggedIn(data.isLoggedIn);
+      } catch (error) {
+        setIsLoggedIn(false);
+      }
+    };
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("/api/get-user-profile", {
+          method: "POST",
+          body: JSON.stringify({ userId: "current-user" }),
+        });
+        const data = await response.json();
+        if (data.error) {
+          setError(data.error);
+        } else {
+          setProfile({
+            ...data,
+            fanTitles: ["Super Fan", "Early Adopter", "Top Contributor"],
+            rewards: [
+              { title: "First Post", icon: "star", points: 100 },
+              { title: "Popular Creator", icon: "crown", points: 500 },
+              { title: "Engagement Pro", icon: "heart", points: 250 },
+              { title: "Community Guide", icon: "users", points: 300 },
+            ],
+            handle: data.username?.toLowerCase() || "username",
+            postsCount: data.forumActivity?.length || 0,
+          });
+        }
+      } catch (err) {
+        setError("Failed to load profile");
+      } finally {
+        setLoading(false);
+      }
+    };
+    checkAuth();
+    fetchProfile();
+  }, []);
+
+  const handleCreatePost = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/create-forum-post", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...newPost,
+          userId: "current-user",
+        }),
+      });
+
+      if (response.ok) {
+        setShowCreateModal(false);
+        setNewPost({ title: "", content: "", category: "discussion" });
+      }
+    } catch (error) {
+      console.error("Failed to create post:", error);
+    }
+  };
+  const filteredPosts = posts.filter((post) => {
+    const matchesSearch =
+      post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      post.content.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory =
+      selectedCategory === "all" || post.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+  const handlePlayAudio = (postId) => {
+    if (playingAudioId === postId) {
+      setPlayingAudioId(null);
+    } else {
+      setPlayingAudioId(postId);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-white p-4 pb-20 md:pb-4">
+      <div className="max-w-6xl mx-auto space-y-8 pb-16 md:pb-0">
+        <nav className="flex justify-between items-center bg-[#1E1E1E] p-4 rounded-lg shadow-xl mb-6">
+          <h1 className="text-2xl font-bold md:block hidden">MusicBank</h1>
+          <h1 className="text-xl font-bold md:hidden">Forum</h1>
+          <div className="hidden md:flex gap-4">
+            <a href="/" className="hover:text-[#1DB954]">
+              <i className="fas fa-home mr-2"></i>Home
+            </a>
+            <a href="/library" className="hover:text-[#1DB954]">
+              <i className="fas fa-book-open mr-2"></i>Library
+            </a>
+            <a href="/reels" className="hover:text-[#1DB954]">
+              <i className="fas fa-video mr-2"></i>Reels
+            </a>
+            <a href="/forum" className="text-[#1DB954]">
+              <i className="fas fa-comments mr-2"></i>Forum
+            </a>
+            <a href="/messages" className="hover:text-[#1DB954]">
+              <i className="fas fa-envelope mr-2"></i>Messages
+            </a>
+          </div>
+          <div className="md:hidden">
+            <button className="w-8 h-8 flex items-center justify-center">
+              <i className="fas fa-ellipsis-v"></i>
+            </button>
+          </div>
+        </nav>
+
+        <div className="bg-[#1E1E1E] rounded-lg p-8 space-y-6">
+          <div className="flex flex-col md:flex-row gap-6">
+            <div className="flex flex-col items-center md:items-start gap-4">
+              <div className="relative">
+                <img
+                  src={profile?.photoUrl || "/default-avatar.png"}
+                  alt="Profile"
+                  className="w-32 h-32 rounded-full object-cover border-4 border-[#1DB954]"
+                />
+                <button
+                  onClick={() => setShowEditModal(true)}
+                  className="absolute bottom-0 right-0 bg-[#1DB954] p-2 rounded-full"
+                >
+                  <i className="fas fa-camera"></i>
+                </button>
+              </div>
+              <div className="text-center md:text-left">
+                <h1 className="text-2xl font-bold">
+                  {profile?.username || "Username"}
+                </h1>
+                <p className="text-[#B3B3B3]">
+                  @{profile?.handle || "username"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex-1">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="bg-[#282828] p-4 rounded-lg text-center">
+                  <div className="text-2xl font-bold text-[#1DB954]">
+                    {Math.floor(profile?.totalPoints / 100) || 0}
+                  </div>
+                  <div className="text-sm text-[#B3B3B3]">Level</div>
+                </div>
+                <div className="bg-[#282828] p-4 rounded-lg text-center">
+                  <div className="text-2xl font-bold text-[#1DB954]">
+                    {profile?.totalPoints || 0}
+                  </div>
+                  <div className="text-sm text-[#B3B3B3]">Points</div>
+                </div>
+                <div className="bg-[#282828] p-4 rounded-lg text-center">
+                  <div className="text-2xl font-bold text-[#1DB954]">
+                    {profile?.postsCount || 0}
+                  </div>
+                  <div className="text-sm text-[#B3B3B3]">Posts</div>
+                </div>
+                <div className="bg-[#282828] p-4 rounded-lg text-center">
+                  <div className="text-2xl font-bold text-[#1DB954]">
+                    {profile?.rewards?.length || 0}
+                  </div>
+                  <div className="text-sm text-[#B3B3B3]">Rewards</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mt-4">
+                <div className="bg-[#282828] p-4 rounded-lg">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[#B3B3B3]">Followers</span>
+                    <span className="text-xl font-bold">
+                      {profile?.followerCount || 0}
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-[#282828] p-4 rounded-lg">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[#B3B3B3]">Following</span>
+                    <span className="text-xl font-bold">
+                      {profile?.followingCount || 0}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-[#282828] p-4 rounded-lg">
+            <h3 className="font-medium mb-4">Fan Titles</h3>
+            <div className="flex flex-wrap gap-2">
+              {profile?.fanTitles?.map((title, index) => (
+                <span
+                  key={index}
+                  className="bg-[#1DB954] px-3 py-1 rounded-full text-sm"
+                >
+                  {title}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-[#282828] p-4 rounded-lg">
+            <h3 className="font-medium mb-4">Rewards</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {profile?.rewards?.map((reward, index) => (
+                <div
+                  key={index}
+                  className="bg-[#1E1E1E] p-4 rounded-lg flex flex-col items-center gap-2"
+                >
+                  <i
+                    className={`fas fa-${reward.icon} text-2xl text-[#1DB954]`}
+                  ></i>
+                  <div className="text-center">
+                    <div className="font-medium">{reward.title}</div>
+                    <div className="text-sm text-[#B3B3B3]">
+                      {reward.points} pts
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-[#282828] p-4 rounded-lg">
+            <div className="flex justify-between mb-2">
+              <span>Level Progress</span>
+              <span>
+                {profile?.totalPoints % 100}/100 to Level{" "}
+                {Math.floor(profile?.totalPoints / 100) + 1}
+              </span>
+            </div>
+            <div className="h-2 bg-[#1E1E1E] rounded-full">
+              <div
+                className="h-full bg-[#1DB954] rounded-full transition-all duration-300"
+                style={{
+                  width: `${profile?.totalPoints % 100}%`,
+                }}
+              ></div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="flex items-center gap-2 bg-[#282828] p-4 rounded-lg">
+              <i className="fas fa-coins text-yellow-400"></i>
+              <div>
+                <div className="text-sm text-[#B3B3B3]">Coins</div>
+                <div className="font-bold">1,234</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 bg-[#282828] p-4 rounded-lg">
+              <i className="fas fa-bolt text-blue-400"></i>
+              <div>
+                <div className="text-sm text-[#B3B3B3]">Power</div>
+                <div className="font-bold">--</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 bg-[#282828] p-4 rounded-lg">
+              <i className="fas fa-fire text-red-400"></i>
+              <div>
+                <div className="text-sm text-[#B3B3B3]">Energy</div>
+                <div className="font-bold">--</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 bg-[#282828] p-4 rounded-lg">
+              <i className="fas fa-battery-full text-green-400"></i>
+              <div>
+                <div className="text-sm text-[#B3B3B3]">Fast Pass</div>
+                <div className="font-bold">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex gap-4">
+            <button
+              onClick={() => setSelectedCategory("all")}
+              className={`px-4 py-2 rounded-full ${
+                selectedCategory === "all"
+                  ? "bg-[#1DB954] text-white"
+                  : "bg-[#282828] hover:bg-[#383838]"
+              }`}
+            >
+              All Posts
+            </button>
+            <button
+              onClick={() => setSelectedCategory("news")}
+              className={`px-4 py-2 rounded-full ${
+                selectedCategory === "news"
+                  ? "bg-[#1DB954] text-white"
+                  : "bg-[#282828] hover:bg-[#383838]"
+              }`}
+            >
+              News
+            </button>
+            <button
+              onClick={() => setSelectedCategory("discussion")}
+              className={`px-4 py-2 rounded-full ${
+                selectedCategory === "discussion"
+                  ? "bg-[#1DB954] text-white"
+                  : "bg-[#282828] hover:bg-[#383838]"
+              }`}
+            >
+              Discussions
+            </button>
+            <button
+              onClick={() => setSelectedCategory("artist_update")}
+              className={`px-4 py-2 rounded-full ${
+                selectedCategory === "artist_update"
+                  ? "bg-[#1DB954] text-white"
+                  : "bg-[#282828] hover:bg-[#383838]"
+              }`}
+            >
+              Artist Updates
+            </button>
+          </div>
+          <div className="flex gap-4">
+            <input
+              type="text"
+              placeholder="Search posts..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="px-4 py-2 bg-[#282828] rounded-full"
+            />
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="bg-[#1DB954] px-6 py-2 rounded-full hover:bg-[#18a449]"
+            >
+              Create Post
+            </button>
+            <button
+              onClick={() => setShowHelpModal(true)}
+              className="bg-[#282828] p-2 rounded-full hover:bg-[#383838]"
+            >
+              <i className="fas fa-question"></i>
+            </button>
+          </div>
+        </div>
+        <div className="space-y-4">
+          {filteredPosts.map((post) => (
+            <div
+              key={post.id}
+              className="bg-[#1E1E1E] p-6 rounded-lg shadow-xl"
+            >
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="text-xl font-semibold">{post.title}</h3>
+                  <div className="flex gap-2 text-sm text-[#B3B3B3] mt-1">
+                    <span>{post.author}</span>
+                    <span>•</span>
+                    <span className="bg-[#282828] px-2 py-1 rounded">
+                      {post.category}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <p className="text-[#B3B3B3] mt-4">{post.content}</p>
+              <div className="flex justify-between items-center mt-4">
+                <div className="flex gap-4 text-sm text-[#B3B3B3]">
+                  <span>
+                    <i className="fas fa-heart"></i> {post.likes}
+                  </span>
+                  <span>
+                    <i className="fas fa-comment"></i> {post.comments}
+                  </span>
+                </div>
+                {post.hasAudio && (
+                  <button
+                    className="bg-[#1DB954] p-2 rounded-full hover:bg-[#18a449]"
+                    onClick={() => handlePlayAudio(post.id)}
+                  >
+                    <i
+                      className={`fas fa-${
+                        playingAudioId === post.id ? "pause" : "play"
+                      }`}
+                    ></i>
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+          <div className="bg-[#1E1E1E] p-6 rounded-lg w-full max-w-lg">
+            <h2 className="text-2xl mb-4">Create New Post</h2>
+            <form onSubmit={handleCreatePost} className="space-y-4">
+              <input
+                type="text"
+                name="title"
+                placeholder="Post Title"
+                value={newPost.title}
+                onChange={(e) =>
+                  setNewPost({ ...newPost, title: e.target.value })
+                }
+                className="w-full p-3 bg-[#282828] rounded-lg"
+              />
+              <textarea
+                name="content"
+                placeholder="Post Content"
+                value={newPost.content}
+                onChange={(e) =>
+                  setNewPost({ ...newPost, content: e.target.value })
+                }
+                className="w-full p-3 bg-[#282828] rounded-lg h-32"
+              />
+              <select
+                name="category"
+                value={newPost.category}
+                onChange={(e) =>
+                  setNewPost({ ...newPost, category: e.target.value })
+                }
+                className="w-full p-3 bg-[#282828] rounded-lg"
+              >
+                <option value="discussion">Fan Discussion</option>
+                <option value="news">Music News</option>
+                <option value="artist_update">Artist Update</option>
+              </select>
+              <div className="flex gap-4">
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#1DB954] py-2 rounded-lg hover:bg-[#18a449]"
+                >
+                  Post
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="flex-1 bg-[#282828] py-2 rounded-lg hover:bg-[#383838]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showHelpModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#1E1E1E] p-6 rounded-lg w-full max-w-lg">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-2xl">Help & FAQ</h2>
+              <button
+                onClick={() => setShowHelpModal(false)}
+                className="text-[#B3B3B3] hover:text-white"
+              >
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div className="bg-[#282828] p-4 rounded-lg">
+                <h3 className="font-semibold mb-2">How do I create a post?</h3>
+                <p className="text-[#B3B3B3]">
+                  Click the "Create Post" button at the top of the page. You'll
+                  need to be logged in to create posts.
+                </p>
+              </div>
+              <div className="bg-[#282828] p-4 rounded-lg">
+                <h3 className="font-semibold mb-2">
+                  What are the different categories?
+                </h3>
+                <ul className="text-[#B3B3B3] list-disc list-inside space-y-1">
+                  <li>Music News: Latest updates from the music industry</li>
+                  <li>Artist Updates: Posts about specific artists</li>
+                  <li>Fan Discussions: General discussions among music fans</li>
+                </ul>
+              </div>
+              <div className="bg-[#282828] p-4 rounded-lg">
+                <h3 className="font-semibold mb-2">
+                  How do I interact with posts?
+                </h3>
+                <p className="text-[#B3B3B3]">
+                  You can like posts and leave comments. Some posts may include
+                  playable audio content that you can listen to.
+                </p>
+              </div>
+              <div className="bg-[#282828] p-4 rounded-lg">
+                <h3 className="font-semibold mb-2">Need more help?</h3>
+                <p className="text-[#B3B3B3]">
+                  Contact our support team at support@musicapp.com
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!isLoggedIn && (
+        <div className="bg-yellow-600 text-white p-4 rounded-lg text-center fixed bottom-6 left-1/2 transform -translate-x-1/2">
+          Please enable User Accounts from the top menu to create posts and
+          interact with the community!
+        </div>
+      )}
+
+      <div className="fixed bottom-0 left-0 right-0 bg-[#1E1E1E] border-t border-[#282828] md:hidden">
+        <div className="flex justify-around py-4">
+          <a
+            href="/"
+            className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+          >
+            <i className="fas fa-home text-xl"></i>
+            <span className="text-xs mt-1">Home</span>
+          </a>
+          <a
+            href="/featured"
+            className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+          >
+            <i className="fas fa-star text-xl"></i>
+            <span className="text-xs mt-1">Featured</span>
+          </a>
+          <a
+            href="/write"
+            className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+          >
+            <i className="fas fa-pen text-xl"></i>
+            <span className="text-xs mt-1">Write</span>
+          </a>
+          <a
+            href="/explore"
+            className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+          >
+            <i className="fas fa-compass text-xl"></i>
+            <span className="text-xs mt-1">Explore</span>
+          </a>
+          <a
+            href="/profile"
+            className="flex flex-col items-center text-[#B3B3B3] hover:text-[#1DB954]"
+          >
+            <i className="fas fa-user text-xl"></i>
+            <span className="text-xs mt-1">Profile</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default MainComponent;

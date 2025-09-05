@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<style>
+.card {
+  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
+  max-width: 300px;
+  margin: auto;
+  text-align: center;
+  font-family: arial;
+  padding-bottom: 20px; /* Added for spacing */
+}
+
+.title {
+  color: grey;
+  font-size: 18px;
+}
+
+.button {
+  border: none;
+  outline: 0;
+  display: inline-block;
+  padding: 8px;
+  color: white;
+  background-color: #000;
+  text-align: center;
+  cursor: pointer;
+  width: 100%;
+  font-size: 18px;
+  text-decoration: none; /* Added to remove underline */
+  margin-bottom: 15px; /* Added for spacing */
+}
+
+.button:hover {
+  opacity: 0.7;
+}
+
+.details-section {
+  display: none; /* Initially hide details sections */
+  text-align: left; /* Adjust alignment */
+  padding: 0 20px; /* Adjust padding */
+}
+
+.details-section.active {
+  display: block; /* Show details sections when active */
+}
+</style>
+</head>
+<body>
+
+<h2 style="text-align:center">DIGITAL PROFILE</h2>
+
+<div class="card">
+  <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0AGu0mEh5uFAgdMlQ1WBK7y4bFrF8ZoW8Lg&s">
+  <h1>MEGHANA METI</h1>
+  <p class="title">22D21A05A1</p>
+  <p>SWEC</p>
+  
+  <!-- Changed button to a link -->
+  <a href="details.html" class="button" onclick="toggleDetails()">DETAILS</a>
+
+  
+   
+  </div>
+</div>
+
+<script>
+function toggleDetails() {
+  var detailsSection = document.getElementById('details');
+  detailsSection.classList.toggle('active');
+}
+</script>
+
+</body>
+</html>
